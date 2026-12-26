@@ -1,176 +1,217 @@
-# EventPass - Campus Student Access & Event Management System
+# Student Access | EventPass
 
-**EventPass** is an end-to-end event management, digital ticketing, and QR code access control platform built for university campuses and student activity organizations. 
+**Student Access (EventPass)** is a campus event registration and entry-check-in platform. Students browse events and receive QR passes in the Flutter app. Administrators manage events and attendees through the app or the web portal, and validate passes at the entrance.
 
-The system unifies a cross-platform **Flutter mobile application** for students and event coordinators, a high-performance **ASP.NET Core REST API**, and a dedicated **Admin Management Web Portal** featuring Category-Based Role-Based Access Control (RBAC).
+The project includes a **Flutter mobile app**, an **ASP.NET Core 10 backend and REST API**, and a **Razor-based administration portal**. The deployed backend and portal use **Neon PostgreSQL**. The Flutter app is configured to connect to the deployed backend.
 
----
+- **Admin portal:** [student-access-b0j9.onrender.com/Portal](https://student-access-b0j9.onrender.com/Portal)
+- **API documentation:** [student-access-b0j9.onrender.com/swagger](https://student-access-b0j9.onrender.com/swagger)
+- **API base URL:** `https://student-access-b0j9.onrender.com`
 
-## 🌟 Architecture Overview
+## Architecture overview
 
-```
-                      ┌───────────────────────────────────────┐
-                      │          Flutter Mobile App           │
-                      │  (Students & Mobile Gate Check-in)    │
-                      └──────────────────┬────────────────────┘
-                                         │  HTTPS / JWT
-                                         ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       ASP.NET Core Unified Backend                          │
-│                                                                             │
-│   ┌───────────────────────────┐             ┌───────────────────────────┐   │
-│   │     Mobile REST APIs      │             │     Admin Web Portal      │   │
-│   │    /api/auth, /api/events │             │    /Portal (Razor / MVC)  │   │
-│   │  /api/registrations, etc. │             │  Admins, Metrics, Events  │   │
-│   └─────────────┬─────────────┘             └─────────────┬─────────────┘   │
-│                 │                                         │                 │
-│                 └────────────────────┬────────────────────┘                 │
-│                                      ▼                                      │
-│                         Entity Framework Core 10                            │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │
-                                       ▼
-                       PostgreSQL (Neon) / SQLite DB
+The mobile app communicates with the backend over HTTPS using JWT bearer tokens. The browser portal is served by that same backend and uses cookie-based sessions. Both use Entity Framework Core to access the hosted Neon PostgreSQL database.
+
+```mermaid
+flowchart TB
+    App["Flutter Mobile App<br/>Students · Event Admins · Gate Check-in"]
+    API["Mobile REST API<br/>/api/auth · /api/events<br/>/api/registrations · /api/scanner"]
+    Portal["Admin Web Portal<br/>/Portal · Razor / MVC"]
+    Backend["ASP.NET Core 10 Backend"]
+    EF["Entity Framework Core"]
+    Neon[("Neon PostgreSQL<br/>Deployed database")]
+    Local[("Local PostgreSQL<br/>Optional development database")]
+
+    App -->|"HTTPS · JWT"| API
+    API --> Backend
+    Portal -->|"HTTPS · Cookie session"| Backend
+    Backend --> EF
+    EF --> Neon
+    EF -. "Local development configuration" .-> Local
 ```
 
----
+## Features
 
-## 🚀 Key Features
+### Flutter app
 
-### 1. 📱 Mobile Application (Flutter)
-- **Student Experience**:
-  - Browse active upcoming university events across categories.
-  - One-tap event registration generating unique secure QR entry tokens.
-  - **My Pass**: Offline-capable digital ticket display with dynamic branding and status.
-- **Mobile Gate Scanner**:
-  - Built-in camera scanner for gate admins to quickly validate student QR passes.
-  - Immediate check-in verification with real-time feedback (Success, Already Used, Invalid Token).
-- **Category-Aware Admin Views**:
-  - SuperAdmins have access to all events and global event controls.
-  - Category Admins automatically view only the events and attendees within their authorized activity domain (e.g., Music & Arts, Hackathons & Coding).
+- Student registration and sign-in.
+- Browse active events and view event details.
+- Register for an event and receive a unique QR pass.
+- View pass and check-in status in the app.
+- Admin event creation, editing, attendee management, and category-scoped event views.
+- Gate scanner with live camera scanning and manual token entry.
 
-### 2. 🌐 Admin Web Portal (`/Portal`)
-- **SuperAdmin Management Dashboard**:
-  - Key performance metrics: total active events, student registrations, and verified check-ins.
-  - Create and delegate department/activity admins with scoped categories.
-  - Category CRUD management (color badges, icons, descriptions).
-- **Category-Scoped Administration**:
-  - Department admins (e.g., Music Admin) only access and manage events belonging to their assigned activity.
-  - Real-time attendee logs with search, registration timestamps, check-in history, and pass revocation.
-- **Dual Authentication Architecture**:
-  - Cookie-based session authentication for desktop web browser navigation.
-  - Stateless JWT Bearer tokens for mobile app APIs.
+Pass information is retrieved from the backend; the app does not provide offline pass storage. Camera scanning requires camera access on the device. Manual entry is available as a fallback.
 
-### 3. ⚙️ Robust Backend (.NET 10 & EF Core)
-- Built with **ASP.NET Core** and **Entity Framework Core**.
-- PostgreSQL (Neon Cloud) support with automatic incremental schema migrations on container boot.
-- UTC DateTime normalization ensuring PostgreSQL compatibility.
-- Interactive OpenAPI / Swagger UI at `/swagger`.
+### Admin web portal
 
----
+The portal is available at [`/Portal`](https://student-access-b0j9.onrender.com/Portal) and provides:
 
-## 📂 Project Structure
+- Dashboard metrics for events, registrations, and check-ins.
+- Event and attendee management.
+- Category management.
+- Administrator account management.
+- Category-scoped access for category administrators.
 
-```
+The portal uses cookie-based authentication. Mobile API requests use JWT bearer tokens.
+
+### Roles and access
+
+- **Student:** browse events, register, and view personal passes.
+- **Category Admin:** manage events and attendees within the assigned category and scan passes.
+- **SuperAdmin:** manage categories and administrators and view the global dashboard.
+
+The scanner API currently requires the `Admin` role; a `SuperAdmin` JWT alone does not satisfy its role check.
+
+## Project structure
+
+```text
 Student-Access/
-├── .gitignore                          # Git ignore rules for .NET, Flutter, and OS files
-├── Dockerfile                          # Multi-stage production container for Render deployment
-├── swagger.html                        # Standalone API documentation portal
 ├── Backend/
-│   ├── docker-compose.yml              # Local container orchestration
-│   ├── StudentAccess.slnx              # Visual Studio solution file
+│   ├── docker-compose.yml            # Optional local PostgreSQL service
+│   ├── StudentAccess.slnx
 │   └── StudentAccess/
-│       ├── Controllers/                # REST API controllers & PortalController
-│       ├── Data/                       # EF Core DbContext & DbInitializer
-│       ├── Dtos/                       # Data Transfer Objects (Auth, Events, Registrations)
-│       ├── Models/                     # Database entities (User, Event, Category, Registration)
-│       ├── Services/                   # Business logic (AuthService, EventService, ScannerService)
-│       ├── Views/                      # Razor Views for the Web Portal (/Portal)
-│       ├── wwwroot/                    # Web portal static assets (CSS, JS)
-│       └── Program.cs                  # Dependency injection & middleware pipeline
-└── Frontend/
-    ├── assets/                         # Lottie animations and icons
-    ├── lib/
-    │   ├── Models/                     # Dart models (EventItem, UserProfile, PassData)
-    │   ├── Screens/                    # Flutter UI screens (Auth, Event List, Details, Scanner, Pass)
-    │   ├── Services/                   # HTTP client API services
-    │   ├── Widgets/                    # Reusable UI widgets and form components
-    │   └── main.dart                   # Flutter application entry point
-    ├── android/, ios/, macos/, windows/, web/  # Multi-platform native runners
-    └── pubspec.yaml                    # Flutter dependencies and assets configuration
+│       ├── Controllers/
+│       │   ├── AuthController.cs     # Registration and login API
+│       │   ├── EventsController.cs   # Event API
+│       │   ├── RegistrationsController.cs
+│       │   ├── ScannerController.cs  # QR pass validation
+│       │   ├── CategoriesController.cs
+│       │   └── PortalController.cs   # Browser portal workflows
+│       ├── Data/
+│       │   ├── AppDbContext.cs       # EF Core entities and relationships
+│       │   └── DbInitializer.cs      # Startup schema setup and sample data
+│       ├── Dtos/                     # API request and response types
+│       ├── Models/                   # Users, events, categories, passes, scan logs
+│       ├── Services/                 # Authentication and event/check-in logic
+│       ├── Views/Portal/             # Razor portal pages
+│       ├── wwwroot/                  # Portal CSS, JavaScript, and libraries
+│       ├── Program.cs                # Configuration and middleware
+│       └── StudentAccess.csproj
+├── Frontend/
+│   ├── lib/
+│   │   ├── Models/                   # Event, user, pass, and scan-result models
+│   │   ├── Screens/                  # Student, admin, pass, and scanner screens
+│   │   ├── Services/                 # API, authentication, and scanner clients
+│   │   ├── Widgets/                  # Shared form and scan-result widgets
+│   │   └── main.dart
+│   ├── test/                         # Unit, model, validator, and widget tests
+│   ├── integration_test/             # Multi-role end-to-end app flow
+│   ├── android/, ios/, web/, ...     # Flutter platform runners
+│   └── pubspec.yaml
+├── Dockerfile                        # Backend container image
+└── swagger.html                      # Standalone API documentation page
 ```
 
----
+## Technology
 
-## 🛠️ Getting Started
+| Area | Technology |
+| --- | --- |
+| Mobile client | Flutter / Dart |
+| Backend and web portal | ASP.NET Core 10, Razor / MVC |
+| API authentication | JWT bearer tokens |
+| Portal authentication | Cookie sessions |
+| Data access | Entity Framework Core |
+| Deployed database | Neon PostgreSQL |
+| Local database option | PostgreSQL via Docker Compose |
+| API documentation | Swagger / OpenAPI |
 
-### Prerequisites
-- [.NET 10 SDK](https://dotnet.microsoft.com/)
-- [Flutter SDK (v3.x+)](https://flutter.dev/)
-- [PostgreSQL](https://www.postgresql.org/) (or use the built-in SQLite fallback for development)
+## Deployment
 
----
+The backend, REST API, and portal are deployed together as one ASP.NET Core application. The deployed backend uses Neon PostgreSQL; its connection string is configured in the hosting environment and is intentionally not stored in this repository.
 
-### Backend Setup
+The Flutter app's default backend URL is configured in [`Frontend/lib/Services/api_config.dart`](Frontend/lib/Services/api_config.dart). A different server URL can be set in the app's server settings or changed for a client build.
 
-1. **Navigate to the Backend directory**:
-   ```bash
-   cd Backend/StudentAccess
-   ```
+The root [`Dockerfile`](Dockerfile) builds the backend and portal, not the Flutter client. Build it from the repository root:
 
-2. **Configure Database Connection**:
-   Update `appsettings.json` or set the `ConnectionStrings__DefaultConnection` environment variable:
-   ```json
-   {
-     "ConnectionStrings": {
-       "DefaultConnection": "Host=your-postgres-host;Database=eventpass;Username=your-user;Password=your-pass;"
-     }
-   }
-   ```
+```bash
+docker build -t student-access .
+```
 
-3. **Run the Backend**:
-   ```bash
-   dotnet run
-   ```
-   - Web Portal: `http://localhost:<port>/Portal`
-   - Swagger Explorer: `http://localhost:<port>/swagger`
+For a hosted backend, configure these environment variables in the hosting provider:
 
----
+- `ConnectionStrings__DefaultConnection` — Neon PostgreSQL connection string.
+- `Jwt__Key` — strong, unique signing key stored as a secret.
+- `Jwt__Issuer` and `Jwt__Audience` — values matching the token configuration.
+- `PORT` — supplied by platforms such as Render.
 
-### Frontend Setup
+Do not commit database credentials or signing keys. The repository includes development seed accounts; replace or remove those before using a shared or production database.
 
-1. **Navigate to the Frontend directory**:
-   ```bash
-   cd Frontend
-   ```
+## Run locally
 
-2. **Install Flutter Dependencies**:
-   ```bash
-   flutter pub get
-   ```
+### Start a local PostgreSQL database (optional)
 
-3. **Configure API Base URL**:
-   In the mobile app, tap the Ethernet / Settings icon on the top right of the event list screen to configure the server IP, or update `lib/Services/api_config.dart`.
+From the repository root:
 
-4. **Launch Flutter**:
-   ```bash
-   flutter run
-   ```
+```bash
+docker compose -f Backend/docker-compose.yml up -d postgres
+```
 
----
+The Compose file starts PostgreSQL only. Its credentials are for local development and must not be reused in production.
 
-## 👥 Default Seeded Accounts
+### Run the backend
 
-When the backend initializes for the first time, it automatically provisions the following default roles and categories:
+Configure the database connection and a JWT signing key, then start the backend:
 
-| Role | Email | Password | Scope |
-| :--- | :--- | :--- | :--- |
-| **SuperAdmin** | `admin@eventpass.com` | `AdminPassword123!` | Full global control across all categories, admins, events, and metrics. |
-| **Music Admin** | `music.admin@eventpass.com` | `MusicAdmin123!` | Scoped exclusively to *Music & Arts* events and attendees. |
-| **Hackathon Admin** | `hackathon.admin@eventpass.com` | `HackathonAdmin123!` | Scoped exclusively to *Hackathons & Coding* events and attendees. |
+```bash
+export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=eventpass;Username=postgres;Password=password123'
+export Jwt__Key='<a-strong-local-development-key>'
 
----
+cd Backend/StudentAccess
+dotnet run --launch-profile http
+```
 
-## 🚢 Deployment
+The local HTTP profile listens at `http://localhost:5184`.
 
-The repository includes a production-ready [`Dockerfile`](file:///C:/Users/ahmed/source/repos/AhmedHanyMohammed/Student-Access/Dockerfile) configured for [Render](https://render.com) or any containerized cloud platform. Render automatically binds to the `$PORT` environment variable and launches the unified backend and web portal.
+- Portal: `http://localhost:5184/Portal`
+- Swagger UI: `http://localhost:5184/swagger`
+
+The backend is configured to use PostgreSQL through Npgsql. Although the project references the SQLite provider, SQLite is not configured as a runtime fallback. On startup, the backend ensures the database schema exists and seeds sample categories, events, and administrator accounts; this is startup initialization, not a versioned EF Core migrations workflow.
+
+### Run the Flutter app
+
+In another terminal:
+
+```bash
+cd Frontend
+flutter pub get
+flutter run
+```
+
+To use the local backend, sign in, open the server settings on the event list, and enter a reachable base URL. For example, use `http://10.0.2.2:5184` from the Android emulator, or your computer's LAN address from a physical device. Use **Reset Default** to return to the configured production URL.
+
+## Tests
+
+The repository includes Flutter unit and widget tests, plus a multi-role integration test that exercises the app against a running backend.
+
+Run the Flutter unit and widget tests:
+
+```bash
+cd Frontend
+flutter test
+```
+
+Run the integration flow on a connected device or emulator with the backend available:
+
+```bash
+flutter test integration_test/app_e2e_test.dart
+```
+
+The integration flow creates users, events, and registrations and performs check-ins. Run it only against an isolated development database, never against production data. Seeded development account details are defined in [`DbInitializer.cs`](Backend/StudentAccess/Data/DbInitializer.cs).
+
+## API overview
+
+| Route | Purpose | Access |
+| --- | --- | --- |
+| `POST /api/auth/register` | Create a student account | Public |
+| `POST /api/auth/login` | Sign in and receive a JWT | Public |
+| `GET /api/events` | Browse active events | Public |
+| `GET /api/events/{id}` | View event details | Public |
+| `GET /api/categories` | Browse active categories | Public |
+| `POST /api/registrations` | Register for an event | JWT |
+| `GET /api/registrations/my` | List the signed-in user's registrations | JWT |
+| `GET /api/registrations/my-pass` | Retrieve a pass | JWT |
+| `POST /api/scanner/scan` | Validate a pass and record a check-in | Admin JWT |
+| `/Portal` | Browser-based administration | Portal cookie |
+
+See the deployed [Swagger UI](https://student-access-b0j9.onrender.com/swagger) for request/response schemas and the complete API documentation.
