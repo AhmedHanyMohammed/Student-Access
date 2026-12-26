@@ -40,7 +40,11 @@ class AuthService {
       await _persistSession(token, user);
       return user;
     } else {
-      final message = data['message'] ?? 'Registration failed with code ${response.statusCode}';
+      final rawMsg = data['message']?.toString().trim();
+      final fallback = response.statusCode >= 500
+          ? 'Server is temporarily unavailable (status ${response.statusCode}). Please try again.'
+          : 'Registration failed (status ${response.statusCode}).';
+      final message = (rawMsg != null && rawMsg.isNotEmpty) ? rawMsg : fallback;
       throw Exception(message);
     }
   }
@@ -70,7 +74,11 @@ class AuthService {
       await _persistSession(token, user);
       return user;
     } else {
-      final message = data['message'] ?? 'Invalid credentials.';
+      final rawMsg = data['message']?.toString().trim();
+      final fallback = response.statusCode >= 500
+          ? 'Server is temporarily unavailable (status ${response.statusCode}). Please try again.'
+          : 'Invalid email or password (status ${response.statusCode}).';
+      final message = (rawMsg != null && rawMsg.isNotEmpty) ? rawMsg : fallback;
       throw Exception(message);
     }
   }

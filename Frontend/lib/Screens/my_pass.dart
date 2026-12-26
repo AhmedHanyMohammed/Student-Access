@@ -277,15 +277,23 @@ class _MyQrPassScreenState extends State<MyQrPassScreen> {
               if (pass.attendeeName != null && pass.attendeeName!.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.person_outline_rounded, size: 16, color: Colors.white70),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(Icons.person_outline_rounded, size: 16, color: Colors.white70),
+                    ),
                     const SizedBox(width: 6),
-                    Text(
-                      pass.attendeeName!,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                    Expanded(
+                      child: Text(
+                        pass.attendeeName!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ],

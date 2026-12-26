@@ -1,30 +1,49 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:qr_student_access/main.dart';
+import 'package:qr_student_access/Screens/login.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const EventPassApp());
+  Widget createLoginTestApp() {
+    return const MaterialApp(
+      home: LoginScreen(),
+    );
+  }
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  group('LoginScreen Widget Tests', () {
+    testWidgets('renders email, password fields and Log In button', (tester) async {
+      await tester.pumpWidget(createLoginTestApp());
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      expect(find.text('Log In 🚀'), findsOneWidget);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    testWidgets('shows validation errors when submitting empty form', (tester) async {
+      await tester.pumpWidget(createLoginTestApp());
+
+      await tester.tap(find.text('Log In 🚀'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Email is required'), findsOneWidget);
+      expect(find.text('Password is required'), findsOneWidget);
+    });
+
+    testWidgets('shows invalid email error for malformed email', (tester) async {
+      await tester.pumpWidget(createLoginTestApp());
+
+      await tester.enterText(find.byType(TextFormField).first, 'not-an-email');
+      await tester.tap(find.text('Log In 🚀'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Enter a valid email address'), findsOneWidget);
+    });
+
+    testWidgets('toggles password visibility icon', (tester) async {
+      await tester.pumpWidget(createLoginTestApp());
+
+      final toggleButton = find.byType(IconButton).first;
+      expect(toggleButton, findsOneWidget);
+      await tester.tap(toggleButton);
+      await tester.pump();
+    });
   });
 }
