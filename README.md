@@ -4,6 +4,8 @@
 
 The project includes a **Flutter mobile app**, an **ASP.NET Core 10 backend and REST API**, and a **Razor-based administration portal**. The deployed backend and portal use **Neon PostgreSQL**. The Flutter app is configured to connect to the deployed backend.
 
+Deployment and testing: The backend, REST API, and administration portal are containerized and deployed on Render with Neon PostgreSQL, using environment variables for database and JWT configuration. The Flutter app can connect to either the deployed service or a local backend. Testing includes Flutter unit and widget tests, along with end-to-end integration tests covering multi-role workflows such as account registration, event management, QR pass generation, and check-in against an isolated development database.
+
 - **Admin portal:** [student-access-b0j9.onrender.com/Portal](https://student-access-b0j9.onrender.com/Portal)
 - **API documentation:** [student-access-b0j9.onrender.com/swagger](https://student-access-b0j9.onrender.com/swagger)
 - **API base URL:** `https://student-access-b0j9.onrender.com`
